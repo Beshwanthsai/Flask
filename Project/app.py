@@ -6,6 +6,7 @@ from pathlib import Path
 from service.skill1 import preprocess_text
 from service.skill2 import bag_of_words
 from service.skill3 import compute_tfidf_from_text
+from service.skill4 import train_and_compare_naive_bayes
 
 app = Flask(__name__)
 
@@ -82,5 +83,17 @@ def api_skill3():
         return jsonify({"error": f"Internal server error: {str(e)}"}), 500
 
 
+# -------- Skill 4 : Naive Bayes Comparison --------
+@app.route('/skill4', methods=['GET', 'POST'])
+def skill4():
+    docs_text = ""
+    results = None
+    if request.method == 'POST':
+        docs_text = request.form.get('documents', "")
+        if docs_text.strip():
+            results = train_and_compare_naive_bayes(docs_text)
+    return render_template('skill4.html', docs_text=docs_text, results=results)
+
+
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=True, port=5001)

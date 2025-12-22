@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill 4: Naive Bayes Comparison</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .nav {
+            background: #f8f9fa;
+            padding: 15px 30px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .nav a {
+            color: #667eea;
+            text-decoration: none;
+            margin-right: 20px;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .nav a:hover {
+            color: #764ba2;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .info-box h3 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        .info-box p {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .info-box code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            color: #c7254e;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .form-group textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .results {
+            margin-top: 30px;
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+
+        .results h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .dataset-info {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .dataset-info h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .dataset-info .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .info-item {
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border-left: 3px solid #667eea;
+        }
+
+        .info-item .label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-item .value {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .model-comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .model-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .model-card.bernoulli {
+            border-top: 4px solid #3498db;
+        }
+
+        .model-card.multinomial {
+            border-top: 4px solid #e74c3c;
+        }
+
+        .model-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .model-card.bernoulli h3 {
+            color: #3498db;
+        }
+
+        .model-card.multinomial h3 {
+            color: #e74c3c;
+        }
+
+        .accuracy-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .accuracy-row:last-child {
+            border-bottom: none;
+        }
+
+        .accuracy-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .accuracy-value {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #2c3e50;
+        }
+
+        .plot-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .plot-container h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .plot-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+        }
+
+        .winner-banner {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .preprocessing-info {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .preprocessing-info h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .preprocessing-info ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .preprocessing-info li {
+            padding: 5px 0;
+            color: #856404;
+        }
+
+        .preprocessing-info li:before {
+            content: "✓ ";
+            color: #28a745;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .error-box {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .error-box h3 {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Skill 4: Naive Bayes Comparison</h1>
+            <p>Bernoulli vs Multinomial Naive Bayes with Advanced Preprocessing</p>
+        </div>
+
+        <div class="nav">
+            <a href="/">← Home</a>
+            <a href="/skill1">Skill 1</a>
+            <a href="/skill2">Skill 2</a>
+            <a href="/skill3">Skill 3</a>
+            <a href="/skill4" style="color: #764ba2;">Skill 4</a>
+        </div>
+
+        <div class="content">
+            <div class="info-box">
+                <h3>📋 Instructions</h3>
+                <p>
+                    Enter your training data below. Each line should contain a document followed by a pipe symbol <code>|</code> and its label (0 or 1).
+                    <br><br>
+                    <strong>Example format:</strong><br>
+                    <code>This product is amazing and works perfectly|1</code><br>
+                    <code>Terrible quality, waste of money|0</code><br>
+                    <code>Highly recommend this to everyone|1</code>
+                    <br><br>
+                    <strong>Minimum:</strong> 10 documents with at least 2 different labels
+                    <br>
+                    <strong>Preprocessing Applied:</strong> Stemming, Lemmatization, Stopword Removal, TF-IDF Vectorization
+                </p>
+            </div>
+
+            <form method="POST">
+                <div class="form-group">
+                    <label for="documents">📝 Training Documents (one per line: text|label)</label>
+                    <textarea name="documents" id="documents" rows="12" placeholder="Enter your documents here...
+Example:
+This is the best product I ever bought|1
+Very disappointed with the quality|0
+Absolutely love it, highly recommended|1
+Not worth the price, poor service|0
+Exceeded my expectations, great value|1
+Terrible experience, would not buy again|0">{{ docs_text }}</textarea>
+                </div>
+
+                <button type="submit" class="btn">🚀 Train and Compare Models</button>
+            </form>
+
+            {% if results %}
+                {% if results.success %}
+                    <div class="results">
+                        <h2>📊 Results</h2>
+
+                        <div class="dataset-info">
+                            <h3>Dataset Information</h3>
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <div class="label">Total Documents</div>
+                                    <div class="value">{{ results.dataset_info.total_documents }}</div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="label">Training Set</div>
+                                    <div class="value">{{ results.dataset_info.train_size }}</div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="label">Testing Set</div>
+                                    <div class="value">{{ results.dataset_info.test_size }}</div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="label">Validation Set</div>
+                                    <div class="value">{{ results.dataset_info.validation_size }}</div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="label">TF-IDF Features</div>
+                                    <div class="value">{{ results.dataset_info.num_features }}</div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="label">Unique Labels</div>
+                                    <div class="value">{{ results.dataset_info.unique_labels|length }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="preprocessing-info">
+                            <h4>🔧 Preprocessing Steps Applied</h4>
+                            <ul>
+                                <li>{{ results.preprocessing.stemming }}</li>
+                                <li>{{ results.preprocessing.lemmatization }}</li>
+                                <li>{{ results.preprocessing.stopword_removal }}</li>
+                                <li>{{ results.preprocessing.vectorization }}</li>
+                            </ul>
+                        </div>
+
+                        <div class="model-comparison">
+                            <div class="model-card bernoulli">
+                                <h3>🔵 Bernoulli Naive Bayes</h3>
+                                <div class="accuracy-row">
+                                    <span class="accuracy-label">Training Accuracy:</span>
+                                    <span class="accuracy-value">{{ "%.2f%%"|format(results.bernoulli_nb.training_accuracy * 100) }}</span>
+                                </div>
+                                <div class="accuracy-row">
+                                    <span class="accuracy-label">Testing Accuracy:</span>
+                                    <span class="accuracy-value">{{ "%.2f%%"|format(results.bernoulli_nb.testing_accuracy * 100) }}</span>
+                                </div>
+                                <div class="accuracy-row">
+                                    <span class="accuracy-label">Validation Accuracy:</span>
+                                    <span class="accuracy-value">{{ "%.2f%%"|format(results.bernoulli_nb.validation_accuracy * 100) }}</span>
+                                </div>
+                            </div>
+
+                            <div class="model-card multinomial">
+                                <h3>🔴 Multinomial Naive Bayes</h3>
+                                <div class="accuracy-row">
+                                    <span class="accuracy-label">Training Accuracy:</span>
+                                    <span class="accuracy-value">{{ "%.2f%%"|format(results.multinomial_nb.training_accuracy * 100) }}</span>
+                                </div>
+                                <div class="accuracy-row">
+                                    <span class="accuracy-label">Testing Accuracy:</span>
+                                    <span class="accuracy-value">{{ "%.2f%%"|format(results.multinomial_nb.testing_accuracy * 100) }}</span>
+                                </div>
+                                <div class="accuracy-row">
+                                    <span class="accuracy-label">Validation Accuracy:</span>
+                                    <span class="accuracy-value">{{ "%.2f%%"|format(results.multinomial_nb.validation_accuracy * 100) }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="winner-banner">
+                            🏆 Winner: {{ results.comparison.better_model }}
+                            (Accuracy Difference: {{ "%.2f%%"|format(results.comparison.accuracy_difference * 100) }})
+                        </div>
+
+                        <div class="plot-container">
+                            <h3>📈 Accuracy Comparison Graph</h3>
+                            <img src="data:image/png;base64,{{ results.plot }}" alt="Accuracy Comparison Plot">
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="error-box">
+                        <h3>❌ Error</h3>
+                        <p><strong>{{ results.error_type }}:</strong> {{ results.error }}</p>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
+
