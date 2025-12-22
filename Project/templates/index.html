@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Text Analytics - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+      :root{ --bg:#f6f8fb; --card:#fff; --muted:#6b7280; --accent:#7c3aed; --text:#0f1724 }
+      body{font-family:'Inter',Arial,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+      .wrap{max-width:900px;margin:40px auto;padding:20px}
+      .card{background:var(--card);padding:18px;border-radius:12px;border:1px solid rgba(15,23,42,0.05);box-shadow:0 6px 24px rgba(15,23,42,0.06)}
+      h1{margin:0 0 12px 0}
+      .links{display:flex;flex-direction:column;gap:10px}
+      a.btn{display:inline-block;padding:10px 14px;border-radius:8px;background:linear-gradient(90deg,var(--accent),#4f46e5);color:white;text-decoration:none;font-weight:600}
+      .muted{color:var(--muted)}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <h1>Text Analytics — SDC</h1>
+        <p class="muted">Choose a skill to try:</p>
+        <div class="links" style="margin-top:12px">
+          <a class="btn" href="/skill1">Skill 1 — Preprocessing</a>
+          <a class="btn" href="/skill2">Skill 2 — Bag of Words</a>
+          <a class="btn" href="/skill3">Skill 3 — TF-IDF</a>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

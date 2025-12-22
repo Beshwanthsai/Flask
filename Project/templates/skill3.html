@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <title>Skill3 - TF-IDF</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+      :root{
+        --bg:#f6f8fb; --card:#ffffff; --muted:#6b7280; --accent:#7c3aed; --glass:rgba(15,23,42,0.03); --text:#0f1724;
+      }
+      html,body{height:100%;}
+      body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 28px; background: var(--bg); color: var(--text) }
+      .container{max-width:1100px;margin:0 auto}
+      header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+      h1{margin:0;font-size:20px}
+      .card{background:var(--card); border:1px solid rgba(15,23,42,0.05); padding:18px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,0.06)}
+      .grid{display:grid;grid-template-columns:1fr 380px;gap:18px}
+      label{display:block;margin-bottom:6px;color:var(--muted);font-size:13px}
+      textarea{width:100%;min-height:220px;padding:12px;border-radius:8px;border:1px solid rgba(15,23,42,0.06);background:transparent;color:var(--text);font-size:14px;resize:vertical}
+      .actions{display:flex;gap:8px;align-items:center;margin-top:10px}
+      button{background:linear-gradient(90deg,var(--accent),#4f46e5);border:none;color:white;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(124,58,237,0.12);transition:transform .14s ease}
+      button:active{transform:translateY(1px)}
+      .ghost{background:transparent;border:1px solid rgba(15,23,42,0.06);color:var(--muted);padding:8px 12px}
+      .muted{color:var(--muted);font-size:13px}
+      .results{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+      .panel{background:var(--glass);padding:12px;border-radius:10px;border:1px solid rgba(15,23,42,0.03)}
+
+      /* Table styles */
+      .matrix-wrap{overflow:auto;max-height:360px;border-radius:8px}
+      table{border-collapse:collapse;width:100%}
+      th,td{padding:8px 10px;border-bottom:1px solid rgba(15,23,42,0.04);font-size:13px}
+      th{position:sticky;top:0;background:linear-gradient(180deg, rgba(255,255,255,0.98), rgba(245,247,250,0.98));backdrop-filter: blur(2px);color:var(--text);font-weight:600}
+      td.num{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; color:#0b6b58}
+      .term{white-space:nowrap}
+
+      pre.json{background:#f3f6fb;padding:12px;border-radius:8px;color:#0b2540;overflow:auto;max-height:280px}
+
+      /* Spinner */
+      .spinner{width:18px;height:18px;border-radius:50%;border:3px solid rgba(15,23,42,0.08);border-top-color:var(--accent);animation:spin 1s linear infinite;display:inline-block}
+      @keyframes spin{to{transform:rotate(360deg)}}
+
+      /* tiny anim */
+      .fade-in{animation:fadeIn .28s ease both}
+      @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+      .note{font-size:13px;color:var(--muted)}
+
+      @media (max-width:920px){.grid{grid-template-columns:1fr;}.panel{padding:10px}}
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>TF-IDF — Dynamic Vocabulary</h1>
+        <div class="muted">Enter one document per line. Results show the TF‑IDF matrix and JSON output inline.</div>
+      </header>
+
+      <div class="grid">
+        <div class="card">
+          <form id="tfidf-form" method="post">
+            <label for="documents">Documents (one per line)</label>
+            <textarea id="documents" name="documents" placeholder="Document 1\nDocument 2\n...">{{ docs_text }}</textarea>
+
+            <div class="actions">
+              <button id="compute-btn" type="submit">Compute TF‑IDF</button>
+              <button id="clear-btn" type="button" class="ghost">Clear</button>
+              <div style="margin-left:auto" class="note">Max ~200KB input</div>
+            </div>
+          </form>
+
+          <div class="results">
+            <div id="status" class="note"></div>
+            <div id="matrix-container" class="panel matrix-wrap" style="display:none"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0">JSON Output</h3>
+          <div id="json-container" class="panel" style="min-height:220px;display:flex;flex-direction:column;gap:8px;">
+            <div id="json-placeholder" class="muted">JSON output will appear here after computing TF‑IDF. It will not be downloaded — just visible inline.</div>
+            <pre id="json-pre" class="json" style="display:none"></pre>
+          </div>
+
+          <div style="margin-top:12px" class="muted">You can still submit the form for a server-side fallback (non-JS clients).</div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px"><a href="/">← Back</a></div>
+    </div>
+
+    <script>
+      const form = document.getElementById('tfidf-form');
+      const docsEl = document.getElementById('documents');
+      const statusEl = document.getElementById('status');
+      const matrixContainer = document.getElementById('matrix-container');
+      const jsonPre = document.getElementById('json-pre');
+      const jsonPlaceholder = document.getElementById('json-placeholder');
+      const computeBtn = document.getElementById('compute-btn');
+      const clearBtn = document.getElementById('clear-btn');
+
+      function renderMatrix(result){
+        const terms = result.terms || [];
+        const docs = result.documents || [];
+        if(!terms.length || !docs.length){
+          matrixContainer.innerHTML = '<div class="muted">No terms or documents to display.</div>';
+          matrixContainer.style.display = 'block';
+          return;
+        }
+
+        let html = '<table><thead><tr><th>Doc #</th><th>Text</th>';
+        for(const t of terms){ html += '<th class="term">'+escapeHtml(t)+'</th>'; }
+        html += '</tr></thead><tbody>';
+
+        for(const d of docs){
+          html += '<tr>';
+          html += '<td class="num">'+d.index+'</td>';
+          html += '<td style="max-width:360px;overflow:hidden;text-overflow:ellipsis;">'+escapeHtml(d.text)+'</td>';
+          const vec = d.vector || [];
+          for(let i=0;i<terms.length;i++){
+            const v = typeof vec[i] !== 'undefined' ? Number(vec[i]) : 0.0;
+            html += '<td class="num">'+(v>0?v.toFixed(4):'-')+'</td>';
+          }
+          html += '</tr>';
+        }
+
+        html += '</tbody></table>';
+        matrixContainer.innerHTML = html;
+        matrixContainer.style.display = 'block';
+      }
+
+      function renderJson(result){
+        try{
+          const pretty = JSON.stringify(result, null, 2);
+          jsonPre.textContent = pretty;
+          jsonPre.style.display = 'block';
+          jsonPlaceholder.style.display = 'none';
+        }catch(e){
+          jsonPre.textContent = 'Unable to render JSON.';
+          jsonPre.style.display = 'block';
+          jsonPlaceholder.style.display = 'none';
+        }
+      }
+
+      function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m];}); }
+
+      async function submitAjax(e){
+        if(e) e.preventDefault();
+        const docsText = docsEl.value.trim();
+        if(!docsText){ statusEl.textContent = 'Please enter at least one document.'; return; }
+
+        // disable UI
+        computeBtn.disabled = true; computeBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Computing...';
+        statusEl.textContent = '';
+        matrixContainer.style.display = 'none';
+        jsonPre.style.display = 'none';
+
+        try{
+          const resp = await fetch('/api/skill3', {
+            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({documents: docsText})
+          });
+
+          if(!resp.ok){
+            const err = await resp.json().catch(()=>({error:resp.statusText}));
+            statusEl.textContent = err.error || 'Server error';
+            computeBtn.disabled = false; computeBtn.textContent = 'Compute TF‑IDF';
+            return;
+          }
+
+          const result = await resp.json();
+          renderMatrix(result);
+          renderJson(result);
+          statusEl.textContent = 'Computed successfully • Terms: ' + (result.terms?result.terms.length:0);
+          matrixContainer.classList.add('fade-in');
+          jsonPre.classList.add('fade-in');
+        }catch(err){
+          statusEl.textContent = 'Network error: ' + err.message;
+        }finally{
+          computeBtn.disabled = false; computeBtn.textContent = 'Compute TF‑IDF';
+        }
+      }
+
+      form.addEventListener('submit', submitAjax);
+      clearBtn.addEventListener('click', ()=>{ docsEl.value=''; matrixContainer.style.display='none'; jsonPre.style.display='none'; jsonPlaceholder.style.display='block'; statusEl.textContent=''; });
+
+      // Server-rendered JSON placed in a safe script tag to avoid JS/Jinja parsing issues
+    </script>
+
+    <!-- server results (JSON string or null) -->
+    <script id="server-results" type="application/json">{% if results %}{{ results.json | tojson | safe }}{% else %}null{% endif %}</script>
+
+    <script>
+      (function(){
+        try{
+          const serverScript = document.getElementById('server-results');
+          if(serverScript){
+            const text = serverScript.textContent && serverScript.textContent.trim();
+            if(text && text !== 'null'){
+              const parsed = JSON.parse(text);
+              renderMatrix(parsed); renderJson(parsed);
+              statusEl.textContent = 'Rendered server result.';
+            }
+          }
+        }catch(e){/* ignore */}
+      })();
+    </script>
+  </body>
+</html>
+
